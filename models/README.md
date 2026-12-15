@@ -1,11 +1,9 @@
-# Trained classification model artifacts
+# Versioned classification models
 
-Running `python src/model_training.py data/telco_churn.csv` creates three local, unversioned baseline files:
+Run `python pipeline.py` in the repository root with the full Telco CSV at `data/telco_churn.csv`.
 
-- `logistic_regression.joblib`
-- `decision_tree.joblib`
-- `random_forest.joblib`
+Each successful run creates a **new** file named `churn_model_<UTC timestamp>_<unique suffix>.joblib`. No earlier version is overwritten. New models contain both the fitted preprocessing pipeline and the selected classifier. A matching metadata JSON is saved in `reports/` with the input hash, row count, model choice, and held-out evaluation metrics.
 
-Each contains its own fitted preprocessing and classifier pipeline. These model binaries are ignored by Git and **not pushed to GitHub**. Re-run the script with the full dataset to recreate them. Module 4 will compare and tune models. Module 5 will add versioned model filenames and automatic retraining.
+Run `python src/model_prediction.py --input data/sample_customer.json` to predict using the most recent saved version, or select a previous model with `--model`.
 
-Only load model files you trust; joblib deserialization can execute code.
+Generated binaries are excluded from GitHub. GitHub stores code to recreate them, not the files themselves. Save binary models in persistent private storage if you need to retain them between execution environments. Never load untrusted joblib files.
