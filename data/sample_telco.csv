@@ -1,0 +1,4 @@
+customerID,tenure,Contract,MonthlyCharges,TotalCharges,Churn
+001,4,Month-to-month,40.00,160.00,Yes
+002,18,One year,70.00,1260.00,No
+003,0,Month-to-month,20.00, ,No
