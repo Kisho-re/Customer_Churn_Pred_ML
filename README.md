@@ -9,10 +9,10 @@ A beginner-friendly, five-module classification project based on IBM Telco Custo
 | 1 | Data ingestion and validation | 15% | Complete — full uploaded CSV validated |
 | 2 | Data cleaning, EDA and feature engineering | 25% | Complete — full dataset tested, graphs committed |
 | 3 | Classification model training | 20% | Complete — trained and validated on full uploaded CSV |
-| 4 | Evaluation and hyperparameter tuning | 25% | Not started |
+| 4 | Evaluation and hyperparameter tuning | 25% | Complete — full dataset validated and results committed |
 | 5 | Prediction, automatic retraining and model versioning | 15% | Not started |
 
-**Overall completion: 60%.** Modules 1–3 are implemented and validated; Module 4 awaits approval.
+**Overall completion: 85%.** Modules 1–4 validated; Module 5 awaits approval.
 
 ## Dataset
 
@@ -100,3 +100,49 @@ This saves `models/logistic_regression.joblib`, `models/decision_tree.joblib`, a
 **Validated locally:** all three algorithms fitted using the user-provided full dataset, produced valid labels and churn probabilities, and the joblib files loaded successfully for repeat predictions. Missing-file, one-class and too-few-rows checks also passed. This module does **not** use the held-out test set for ranking models or report predictive accuracy; comparison, classification metrics and hyperparameter tuning are reserved for Module 4.
 
 **Caution:** only load joblib files you trust. They can execute code during deserialization.
+
+## Module 4 — Evaluation and Hyperparameter Tuning
+
+Run against the full Telco dataset (the three-row fixture is too small):
+
+```bash
+python src/model_evaluation.py data/telco_churn.csv
+```
+
+- Clean and prepare predictors using Module 2, excluding customer IDs.
+- Use the same **stratified 80/20 split** as Module 3: **5,634 training / 1,409 held-out test**.
+- Tune Logistic Regression, Decision Tree and Random Forest with **5-fold stratified GridSearchCV** on **training data only**, selecting by **F1** to account for class imbalance.
+- Fit the preprocessing transformer separately within each training fold (no validation/test leakage).
+- Select the winner using training CV F1; evaluate the winner **once** on the untouched test set. Results are saved as CSV and JSON.
+
+### Five-fold training cross-validation
+
+| Algorithm | Tuned CV F1 | Best parameters |
+| --- | ---: | --- |
+| Logistic Regression | 0.5943 | `C=10.0` |
+| Decision Tree | 0.5567 | `max_depth=8, min_samples_leaf=5` |
+| Random Forest | 0.5825 | `max_depth=8, min_samples_leaf=5` |
+
+**Selected: Logistic Regression.** These scores are from training folds, not the final test set.
+
+### Held-out test results (Logistic Regression)
+
+| Metric | Value |
+| --- | ---: |
+| Accuracy | 0.7963 |
+| Precision (churn) | 0.6417 |
+| Recall (churn) | 0.5267 |
+| F1-score (churn) | 0.5786 |
+| ROC-AUC | 0.8415 |
+
+Confusion matrix (rows actual `Stayed, Churned`; columns predicted `Stayed, Churned`): `[[925,110],[177,197]]`, accounting for all 1,409 test customers. These results describe the provided IBM Telco dataset and are not guaranteed to generalise to new companies or populations.
+
+### Files and visualisations
+
+- [Source code](src/model_evaluation.py)
+- [Training-fold comparison CSV](reports/module4_cv_results.csv)
+- [Held-out metrics JSON](reports/module4_test_results.json)
+- ![Training cross-validation scores](reports/images/module4_cv_comparison.svg)
+- ![Held-out confusion matrix](reports/images/module4_confusion_matrix.svg)
+
+**Validation:** executed using the full user-uploaded CSV with command-line execution (no Pytest), verified generated metrics and confusion matrix, and confirmed clear failures for missing files, insufficient records and single-class input. Model files are not saved in Module 4; Module 5 will add prediction and **versioned automatic retraining**. Raw customer records remain outside the public repository.
