@@ -10,9 +10,9 @@ A beginner-friendly, five-module classification project based on IBM Telco Custo
 | 2 | Data cleaning, EDA and feature engineering | 25% | Complete — full dataset tested, graphs committed |
 | 3 | Classification model training | 20% | Complete — trained and validated on full uploaded CSV |
 | 4 | Evaluation and hyperparameter tuning | 25% | Complete — full dataset validated and results committed |
-| 5 | Prediction, automatic retraining and model versioning | 15% | Not started |
+| 5 | Prediction, automatic retraining and model versioning | 15% | Complete — locally validated, committed |
 
-**Overall completion: 85%.** Modules 1–4 validated; Module 5 awaits approval.
+**Overall completion: 100%.** All five modules implemented and validated.
 
 ## Dataset
 
@@ -146,3 +146,41 @@ Confusion matrix (rows actual `Stayed, Churned`; columns predicted `Stayed, Chur
 - ![Held-out confusion matrix](reports/images/module4_confusion_matrix.svg)
 
 **Validation:** executed using the full user-uploaded CSV with command-line execution (no Pytest), verified generated metrics and confusion matrix, and confirmed clear failures for missing files, insufficient records and single-class input. Model files are not saved in Module 4; Module 5 will add prediction and **versioned automatic retraining**. Raw customer records remain outside the public repository.
+
+## Module 5 — Churn probability prediction and versioned retraining
+
+To retrain, place the full IBM Telco CSV at `data/telco_churn.csv`, install the dependencies, then run:
+
+```bash
+python pipeline.py
+```
+
+For an updated dataset (with the same raw columns and `Churn` labels):
+
+```bash
+python pipeline.py data/updated_telco.csv
+```
+
+Each invocation validates and cleans the data using Modules 1–2, runs the **Module 4 stratified five-fold CV selection on the training split** and reports metrics measured on held-out data, then **refits the selected model on every validated record** for production prediction. Each run creates a new unique file `models/churn_model_<UTC_timestamp>_<suffix>.joblib` and a matching `reports/churn_model_<version>.json` metadata file. Prior versions are retained rather than overwritten. The pipeline is run on demand; it does **not** watch for changes in the background.
+
+### Predict churn for a new customer
+
+```bash
+python src/model_prediction.py --input data/sample_customer.json
+```
+
+This **invented example** is included in GitHub and contains no real customer identifier. Output includes a churn probability between 0 and 1 and a Yes/No label based on a 0.50 threshold. To choose a specific earlier model instead of the latest model, pass `--model models/churn_model_<version>.joblib`. At least `tenure`, `contract`, `monthlycharges`, and `totalcharges` must be supplied; additional Telco-style features improve input completeness. Never supply the actual `Churn` target to the prediction function.
+
+### Validation results
+
+- Initial full-data retraining: **7,043** rows, selected **Logistic Regression** by training-CV F1.
+- Two successive retraining runs produced two **separate saved model versions** without overwriting each other.
+- Adding one synthetic customer record produced **7,044** rows and a third model version; all three files remained.
+- An illustrative prediction on a complete new-customer feature record returned **0.6435** probability of churn (64.35%) and Yes; a minimal four-feature input also worked.
+- Tests of missing dataset, missing model, invalid negative tenure, missing required features and accidental target label input failed with clear error messages. Used direct Python/command-line checks, **not Pytest**.
+
+### Important limitations
+
+- The public repository contains the **scripts, reports and synthetic prediction example**, not the complete 7,043-row customer CSV or the generated binary `.joblib` models. Model and metadata files are created in the environment where the pipeline is executed, and will not remain available through GitHub unless separately stored.
+- This project is an educational classification model, not a verified real-world customer-retention solution; the held-out metrics are from the IBM Telco sample. The final full-data model is trained **after** the held-out evaluation, so the metrics describe the model-selection process before full-data refitting, not a separate evaluation of the final artifact.
+- Only load your own trusted joblib model files because deserialising untrusted files can execute code.
