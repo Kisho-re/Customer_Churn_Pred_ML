@@ -1,0 +1,4 @@
+model,cv_f1,best_parameters
+logistic_regression,0.5943,"{""classifier__C"": 10.0}"
+decision_tree,0.5567,"{""classifier__max_depth"": 8, ""classifier__min_samples_leaf"": 5}"
+random_forest,0.5825,"{""classifier__max_depth"": 8, ""classifier__min_samples_leaf"": 5}"
