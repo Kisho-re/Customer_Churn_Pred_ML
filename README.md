@@ -8,11 +8,11 @@ A beginner-friendly, five-module classification project based on IBM Telco Custo
 | --- | --- | ---: | --- |
 | 1 | Data ingestion and validation | 15% | Complete — full uploaded CSV validated |
 | 2 | Data cleaning, EDA and feature engineering | 25% | Complete — full dataset tested, graphs committed |
-| 3 | Classification model training | 20% | Not started |
+| 3 | Classification model training | 20% | Complete — trained and validated on full uploaded CSV |
 | 4 | Evaluation and hyperparameter tuning | 25% | Not started |
 | 5 | Prediction, automatic retraining and model versioning | 15% | Not started |
 
-**Overall completion: 40%.** Modules 1 and 2 validated against the supplied dataset; Module 3 awaits approval.
+**Overall completion: 60%.** Modules 1–3 are implemented and validated; Module 4 awaits approval.
 
 ## Dataset
 
@@ -79,3 +79,24 @@ These are **aggregate visualisations** of the full user-uploaded dataset, withou
 The `src/eda_visualizations.py` script regenerates charts in `reports/images/` using matplotlib. The committed SVG visuals reproduce the aggregate distributions and rounded correlations; their presentation may differ from regenerated matplotlib SVGs.
 
 **Data availability:** The full source dataset was uploaded in ChatGPT for validation, but is not stored in this public repo. Download it from the linked Kaggle dataset and save to `data/telco_churn.csv` to rerun Modules 1 and 2. Verify source rights and privacy before publishing any complete dataset.
+
+## Module 3 — Classification Model Training
+
+Three baseline classifiers are trained with a reproducible **80% / 20% stratified** split (random_state=42):
+
+- Logistic Regression (`max_iter=1000`)
+- Decision Tree Classifier
+- Random Forest Classifier (100 trees)
+
+The complete preprocessing `Pipeline` fits only on the **training** subset to prevent data leakage. On the 7,043-row IBM Telco CSV, the split has **5,634 train / 1,409 held-out test** rows. Training distribution: 4,139 non-churn and 1,495 churn; test distribution: 1,035 non-churn and 374 churn.
+
+Run:
+```bash
+python src/model_training.py data/telco_churn.csv
+```
+
+This saves `models/logistic_regression.joblib`, `models/decision_tree.joblib`, and `models/random_forest.joblib` locally. Baseline model files are temporary and overwritten if Module 3 is rerun; **Module 5 will implement versioned model saving**. The generated binaries are excluded from the public GitHub repository. The `sample_telco.csv` fixture has only 3 rows and is insufficient for model training, so the full CSV is required.
+
+**Validated locally:** all three algorithms fitted using the user-provided full dataset, produced valid labels and churn probabilities, and the joblib files loaded successfully for repeat predictions. Missing-file, one-class and too-few-rows checks also passed. This module does **not** use the held-out test set for ranking models or report predictive accuracy; comparison, classification metrics and hyperparameter tuning are reserved for Module 4.
+
+**Caution:** only load joblib files you trust. They can execute code during deserialization.
