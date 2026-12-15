@@ -1,0 +1,9 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.vscode/
+models/*.joblib
+models/*.pkl
+data/*.csv
+!data/sample_telco.csv
