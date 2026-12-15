@@ -7,3 +7,9 @@ models/*.joblib
 models/*.pkl
 data/*.csv
 !data/sample_telco.csv
+
+# Per-run metadata (may reveal dataset properties)
+reports/churn_model_*.json
+# Local input records except public synthetic example
+data/*.json
+!data/sample_customer.json
